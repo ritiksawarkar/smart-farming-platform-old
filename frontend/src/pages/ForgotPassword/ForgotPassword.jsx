@@ -1,3 +1,4 @@
+
 import React from 'react';
 import ForgotPasswordHeader from './components/ForgotPasswordHeader';
 import ForgotPasswordForm from './components/ForgotPasswordForm';
@@ -15,5 +16,12 @@ const ForgotPassword = () => {
     </div>
   );
 };
+function ForgotPassword() {
+  return (
+    <div className="forgot-password">
+      <h1>Forgot Password</h1>
+    </div>
+  );
+}
 
 export default ForgotPassword;
