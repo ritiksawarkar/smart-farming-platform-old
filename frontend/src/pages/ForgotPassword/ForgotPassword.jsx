@@ -1,7 +1,6 @@
 
 import React from 'react';
-import ForgotPasswordHeader from './components/ForgotPasswordHeader';
-import ForgotPasswordForm from './components/ForgotPasswordForm';
+import { ForgotPasswordHeader, ForgotPasswordForm } from '../../components/ForgotPassword';
 
 const ForgotPassword = () => {
   return (

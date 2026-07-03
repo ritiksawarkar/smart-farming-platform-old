@@ -1,12 +1,14 @@
 
 import React from 'react';
 import Sidebar from '../../components/Sidebar';
-import DashboardHeader from './components/DashboardHeader';
-import SensorCards from './components/SensorCards';
-import EnvironmentalChart from './components/EnvironmentalChart';
-import AlertsFeed from './components/AlertsFeed';
-import CropHealth from './components/CropHealth';
-import HarvestPrediction from './components/HarvestPrediction';
+import {
+  DashboardHeader,
+  SensorCards,
+  EnvironmentalChart,
+  AlertsFeed,
+  CropHealth,
+  HarvestPrediction
+} from '../../components/Dashboard';
 
 const Dashboard = () => {
   return (

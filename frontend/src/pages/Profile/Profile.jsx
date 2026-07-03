@@ -1,10 +1,8 @@
 
 import React from 'react';
 import Sidebar from '../../components/Sidebar';
-import DashboardHeader from '../Dashboard/components/DashboardHeader';
-import ProfileCard from './components/ProfileCard';
-import ProfileEditForm from './components/ProfileEditForm';
-import ProfileInfo from './components/ProfileInfo';
+import { DashboardHeader } from '../../components/Dashboard';
+import { ProfileCard, ProfileEditForm, ProfileInfo } from '../../components/Profile';
 
 const Profile = () => {
   return (
