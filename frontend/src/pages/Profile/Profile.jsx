@@ -1,3 +1,4 @@
+
 import React from 'react';
 import Sidebar from '../../components/Sidebar';
 import { DashboardHeader } from '../../components/Dashboard';
@@ -31,5 +32,6 @@ const Profile = () => {
     </div>
   );
 };
+
 
 export default Profile;
