@@ -1,9 +1,9 @@
+import React from 'react';
+import { Navigate } from 'react-router-dom';
+
 function Landing() {
-  return (
-    <div className="landing">
-      <h1>Landing</h1>
-    </div>
-  );
+  // Automatically redirect root path visitors to the main dashboard page
+  return <Navigate to="/dashboard" replace />;
 }
 
 export default Landing;

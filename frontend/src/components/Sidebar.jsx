@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Sprout, Sliders, FileText, Settings, ShieldCheck, Zap } from 'lucide-react';
+import { LayoutDashboard, Sprout, Sliders, FileText, Settings, ShieldCheck } from 'lucide-react';
+import logo from '../assets/logo.png';
 
 const Sidebar = () => {
   const location = useLocation();
@@ -18,12 +19,12 @@ const Sidebar = () => {
       <div>
         {/* Logo Section */}
         <div className="p-6 flex items-center gap-3 border-b border-slate-800/60">
-          <div className="w-10 h-10 rounded-xl bg-[#00ff88]/10 border border-[#00ff88]/40 flex items-center justify-center shadow-[0_0_15px_rgba(0,255,136,0.2)]">
-            <Zap className="w-6 h-6 text-[#00ff88]" />
+          <div className="w-10 h-10 rounded-xl bg-[#00ff88]/5 border border-[#00ff88]/20 flex items-center justify-center shadow-[0_0_15px_rgba(0,255,136,0.15)] overflow-hidden">
+            <img src={logo} alt="कृषीDristi Logo" className="w-8 h-8 object-contain scale-110" />
           </div>
           <div>
-            <h1 className="font-bold text-lg tracking-wider text-white flex items-center gap-1.5">
-              AgriIntel <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#00ff88] text-black">PRO</span>
+            <h1 className="font-bold text-[17px] tracking-wide text-white flex items-center gap-1">
+              कृषीDristi <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#00ff88] text-black">PRO</span>
             </h1>
             <p className="text-[10px] text-gray-400 uppercase tracking-widest font-medium">Smart Farm OS</p>
           </div>
@@ -38,11 +39,10 @@ const Sidebar = () => {
               <Link
                 key={item.name}
                 to={item.path}
-                className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  isActive
+                className={`flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${isActive
                     ? 'bg-[#00ff88]/10 text-[#00ff88] border-l-4 border-[#00ff88] shadow-[0_0_20px_rgba(0,255,136,0.15)] font-semibold'
                     : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-                }`}
+                  }`}
               >
                 <Icon className={`w-5 h-5 ${isActive ? 'text-[#00ff88]' : 'text-gray-400'}`} />
                 <span>{item.name}</span>

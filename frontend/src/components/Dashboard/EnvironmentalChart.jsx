@@ -1,17 +1,7 @@
 import React from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { BarChart2, Calendar, Download } from 'lucide-react';
-
-const analyticsData = [
-  { time: '00:00', temp: 21.5, humidity: 65, light: 10 },
-  { time: '03:00', temp: 21.0, humidity: 68, light: 10 },
-  { time: '06:00', temp: 22.4, humidity: 70, light: 45 },
-  { time: '09:00', temp: 24.8, humidity: 72, light: 85 },
-  { time: '12:00', temp: 26.2, humidity: 64, light: 98 },
-  { time: '15:00', temp: 25.5, humidity: 66, light: 92 },
-  { time: '18:00', temp: 24.0, humidity: 69, light: 60 },
-  { time: '21:00', temp: 22.8, humidity: 67, light: 15 },
-];
+import { useTelemetry } from '../../context/TelemetryContext';
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -27,6 +17,40 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 const EnvironmentalChart = () => {
+  const { history, loading } = useTelemetry();
+
+  if (loading || history.length === 0) {
+    return (
+      <div className="bg-[#131c2e] border border-slate-800/80 p-6 rounded-2xl shadow-lg flex items-center justify-center h-full min-h-[300px]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-4 border-[#00ff88] border-t-transparent animate-spin"></div>
+          <p className="text-sm text-gray-400">Loading Telemetry History Chart...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Parse history into chronological chart series (last 8 points)
+  const chartData = history
+    .slice(0, 8)
+    .map(item => {
+      let timeLabel = 'N/A';
+      if (item.values_updated_at) {
+        try {
+          const date = new Date(item.values_updated_at);
+          timeLabel = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch {
+          timeLabel = item.values_updated_at;
+        }
+      }
+      return {
+        time: timeLabel,
+        temp: item.temperature || 0,
+        humidity: item.humidity_pe || 0
+      };
+    })
+    .reverse();
+
   return (
     <div className="bg-[#131c2e] border border-slate-800/80 p-6 rounded-2xl shadow-lg flex flex-col justify-between h-full">
       {/* Chart Header */}
@@ -53,7 +77,7 @@ const EnvironmentalChart = () => {
       {/* Bar Chart */}
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={analyticsData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="neonGreenBar" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#00ff88" stopOpacity={1} />
@@ -61,8 +85,8 @@ const EnvironmentalChart = () => {
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-            <XAxis dataKey="time" stroke="#64748b" fontSize={12} tickLine={false} axisLine={{ stroke: '#334155' }} />
-            <YAxis stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} domain={[0, 30]} />
+            <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={{ stroke: '#334155' }} />
+            <YAxis stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} domain={[0, 'auto']} />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.03)' }} />
             <Bar dataKey="temp" fill="url(#neonGreenBar)" radius={[6, 6, 0, 0]} barSize={28} />
           </BarChart>

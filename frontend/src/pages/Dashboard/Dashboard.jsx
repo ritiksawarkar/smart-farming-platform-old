@@ -1,4 +1,3 @@
-
 import React from 'react';
 import Sidebar from '../../components/Sidebar';
 import {
@@ -7,7 +6,9 @@ import {
   EnvironmentalChart,
   AlertsFeed,
   CropHealth,
-  HarvestPrediction
+  HarvestPrediction,
+  NPKAnalysis,
+  TelemetrySimulator
 } from '../../components/Dashboard';
 
 const Dashboard = () => {
@@ -34,10 +35,16 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Bottom Row: Crop Health & AI Harvest Predictions */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Biology & Yield Row: Crop Health, Soil NPK, and Harvest Predictions */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <CropHealth />
+            <NPKAnalysis />
             <HarvestPrediction />
+          </div>
+
+          {/* Developer Control Simulator */}
+          <div className="pt-4">
+            <TelemetrySimulator />
           </div>
         </main>
       </div>

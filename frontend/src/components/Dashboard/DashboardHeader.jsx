@@ -1,8 +1,21 @@
 import React from 'react';
-import { Search, Bell, ChevronDown, Building2 } from 'lucide-react';
+import { Search, Bell, ChevronDown, Building2, Wifi, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTelemetry } from '../../context/TelemetryContext';
 
 const DashboardHeader = () => {
+  const { telemetry, isMockMode, activeSensorId } = useTelemetry();
+
+  const formatTime = (timeStr) => {
+    if (!timeStr) return 'N/A';
+    try {
+      const date = new Date(timeStr);
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch {
+      return timeStr;
+    }
+  };
+
   return (
     <header className="bg-[#0d1424]/80 backdrop-blur-md border-b border-slate-800/80 px-8 py-4 flex items-center justify-between sticky top-0 z-20">
       {/* Facility Name */}
@@ -12,11 +25,20 @@ const DashboardHeader = () => {
         </div>
         <div>
           <h2 className="text-lg font-bold text-white tracking-wide">Facility #04 - Hydroponics Alpha</h2>
-          <p className="text-xs text-gray-400 flex items-center gap-2">
-            <span>Sector A-12</span>
-            <span className="w-1 h-1 rounded-full bg-gray-500"></span>
-            <span className="text-[#00ff88]">Optimal Climate</span>
-          </p>
+          <div className="text-xs text-gray-400 flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+            <span className="font-mono text-emerald-400 font-semibold">{activeSensorId}</span>
+            <span className="w-1 h-1 rounded-full bg-gray-600"></span>
+            <span>Last Sync: {telemetry ? formatTime(telemetry.values_updated_at) : 'Connecting...'}</span>
+            <span className="w-1 h-1 rounded-full bg-gray-600"></span>
+
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${isMockMode
+                ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                : 'bg-emerald-500/10 text-[#00ff88] border-[#00ff88]/30'
+              }`}>
+              {isMockMode ? <WifiOff className="w-2.5 h-2.5" /> : <Wifi className="w-2.5 h-2.5" />}
+              {isMockMode ? 'Simulated Feed' : 'Firestore Live'}
+            </span>
+          </div>
         </div>
       </div>
 
