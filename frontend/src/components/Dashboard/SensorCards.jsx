@@ -1,63 +1,74 @@
 import React from 'react';
-import { Thermometer, Droplets, FlaskConical, Activity, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Thermometer, Droplets, FlaskConical, Activity, ArrowUpRight, ArrowDownRight, Sun, Droplet, Battery, Cloud } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area } from 'recharts';
-
-const sensorData = [
-  {
-    id: 'temp',
-    title: 'Temperature',
-    value: '24.2 °C',
-    change: '+1.2%',
-    isPositive: true,
-    status: 'Optimal',
-    icon: Thermometer,
-    sparkline: [
-      { v: 22 }, { v: 22.5 }, { v: 23 }, { v: 23.8 }, { v: 23.5 }, { v: 24 }, { v: 24.2 }
-    ]
-  },
-  {
-    id: 'humidity',
-    title: 'Humidity',
-    value: '68.5 %',
-    change: '-0.8%',
-    isPositive: true,
-    status: 'Stable',
-    icon: Droplets,
-    sparkline: [
-      { v: 72 }, { v: 71 }, { v: 70 }, { v: 69.5 }, { v: 69 }, { v: 68.8 }, { v: 68.5 }
-    ]
-  },
-  {
-    id: 'ph',
-    title: 'Soil pH',
-    value: '6.4 pH',
-    change: '+0.1%',
-    isPositive: true,
-    status: 'Ideal',
-    icon: FlaskConical,
-    sparkline: [
-      { v: 6.2 }, { v: 6.2 }, { v: 6.3 }, { v: 6.3 }, { v: 6.4 }, { v: 6.4 }, { v: 6.4 }
-    ]
-  },
-  {
-    id: 'flow',
-    title: 'Flow Rate',
-    value: '4.2 L/min',
-    change: '-2.4%',
-    isPositive: false,
-    status: 'Attention',
-    icon: Activity,
-    sparkline: [
-      { v: 4.8 }, { v: 4.6 }, { v: 4.5 }, { v: 4.3 }, { v: 4.4 }, { v: 4.1 }, { v: 4.2 }
-    ]
-  }
-];
+import { useTelemetry } from '../../context/TelemetryContext';
 
 const SensorCards = () => {
+  const { telemetry, history, loading } = useTelemetry();
+
+  if (loading || !telemetry) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <div key={i} className="bg-[#131c2e] border border-slate-800/80 p-5 rounded-2xl h-36 animate-pulse"></div>
+        ))}
+      </div>
+    );
+  }
+
+  // Helper to compute change & sparklines
+  const getSensorStats = (field, title, icon, unit, optimalRange) => {
+    const currentVal = telemetry[field] ?? 0;
+    const prevVal = history[1] ? (history[1][field] ?? currentVal) : currentVal;
+    const diff = currentVal - prevVal;
+    const pct = prevVal !== 0 ? parseFloat(((diff / prevVal) * 100).toFixed(1)) : 0;
+
+    // Status assessment
+    let status = 'Stable';
+    if (optimalRange) {
+      if (currentVal < optimalRange.min || currentVal > optimalRange.max) {
+        status = 'Attention';
+      } else {
+        status = 'Optimal';
+      }
+    } else if (field === 'battery_status') {
+      status = currentVal < 20 ? 'Critical' : currentVal < 50 ? 'Low' : 'Healthy';
+    }
+
+    // Sparkline points (reverse history so left is oldest, right is newest)
+    const sparkline = history
+      .slice(0, 10)
+      .map(h => ({ v: h[field] ?? 0 }))
+      .reverse();
+
+    return {
+      id: field,
+      title,
+      value: `${currentVal} ${unit}`,
+      change: `${diff >= 0 ? '+' : ''}${pct}%`,
+      isPositive: diff >= 0,
+      status,
+      icon,
+      sparkline
+    };
+  };
+
+  const sensors = [
+    getSensorStats('temperature', 'Temperature', Thermometer, '°C', { min: 20, max: 28 }),
+    getSensorStats('humidity_pe', 'Humidity', Droplets, '%', { min: 50, max: 75 }),
+    getSensorStats('moisture_pe', 'Ambient Moisture', Cloud, '%', { min: 40, max: 80 }),
+    getSensorStats('soil_moisture', 'Soil Moisture', Droplet, '%', { min: 50, max: 75 }),
+    getSensorStats('soil_ph', 'Soil pH', FlaskConical, 'pH', { min: 5.8, max: 6.8 }),
+    getSensorStats('light_intensity', 'Light Intensity', Sun, 'Lux', { min: 400, max: 1200 }),
+    getSensorStats('water_flow_l', 'Water Flow', Activity, 'L/min', { min: 2.0, max: 5.0 }),
+    getSensorStats('battery_status', 'Device Battery', Battery, '%'),
+  ];
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-      {sensorData.map((sensor) => {
+      {sensors.map((sensor) => {
         const Icon = sensor.icon;
+        const isAttention = sensor.status === 'Attention' || sensor.status === 'Critical' || sensor.status === 'Low';
         return (
           <div
             key={sensor.id}
@@ -69,11 +80,12 @@ const SensorCards = () => {
                 <Icon className="w-5 h-5" />
               </div>
               <span
-                className={`text-xs px-2.5 py-1 rounded-full font-medium border ${
-                  sensor.isPositive
+                className={`text-xs px-2.5 py-1 rounded-full font-medium border ${!isAttention
                     ? 'bg-[#00ff88]/10 text-[#00ff88] border-[#00ff88]/30'
-                    : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                }`}
+                    : sensor.status === 'Critical'
+                      ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                      : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                  }`}
               >
                 {sensor.status}
               </span>
@@ -85,9 +97,8 @@ const SensorCards = () => {
               <div className="flex items-baseline gap-2 mt-1">
                 <h3 className="text-2xl font-bold text-white tracking-tight">{sensor.value}</h3>
                 <span
-                  className={`text-xs font-semibold flex items-center ${
-                    sensor.isPositive ? 'text-[#00ff88]' : 'text-rose-400'
-                  }`}
+                  className={`text-xs font-semibold flex items-center ${sensor.isPositive ? 'text-[#00ff88]' : 'text-rose-400'
+                    }`}
                 >
                   {sensor.isPositive ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
                   {sensor.change}
@@ -101,14 +112,14 @@ const SensorCards = () => {
                 <AreaChart data={sensor.sparkline}>
                   <defs>
                     <linearGradient id={`gradient-${sensor.id}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={sensor.isPositive ? '#00ff88' : '#f43f5e'} stopOpacity={0.4} />
-                      <stop offset="100%" stopColor={sensor.isPositive ? '#00ff88' : '#f43f5e'} stopOpacity={0} />
+                      <stop offset="0%" stopColor={isAttention ? '#f59e0b' : '#00ff88'} stopOpacity={0.4} />
+                      <stop offset="100%" stopColor={isAttention ? '#f59e0b' : '#00ff88'} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <Area
                     type="monotone"
                     dataKey="v"
-                    stroke={sensor.isPositive ? '#00ff88' : '#f43f5e'}
+                    stroke={isAttention ? '#f59e0b' : '#00ff88'}
                     strokeWidth={2}
                     fillOpacity={1}
                     fill={`url(#gradient-${sensor.id})`}
