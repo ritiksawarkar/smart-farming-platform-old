@@ -1,36 +1,68 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import AppLayout from "./components/layout/AppLayout";
+import { PageSkeleton } from "./components/common/Skeletons";
 
-import Landing from "./pages/Landing/Landing";
-import Login from "./pages/Login/Login";
-import SignUp from "./pages/SignUp/SignUp";
-import Dashboard from "./pages/Dashboard/Dashboard";
-import GrowRooms from "./pages/GrowRooms/GrowRooms";
-import RoomDetails from "./pages/RoomDetails/RoomDetails";
-import Controls from "./pages/Controls/Controls";
-import Alerts from "./pages/Alerts/Alerts";
-import ReportHistory from "./pages/ReportHistory/ReportHistory";
-import Profile from "./pages/Profile/Profile";
-import Settings from "./pages/Settings/Settings";
-import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
+// Lazy-loaded route components for maximum code splitting & fast initial paint
+const Landing = lazy(() => import("./pages/Landing/Landing"));
+const Login = lazy(() => import("./pages/Login/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+const GrowRooms = lazy(() => import("./pages/GrowRooms/GrowRooms"));
+const RoomDetails = lazy(() => import("./pages/RoomDetails/RoomDetails"));
+const Controls = lazy(() => import("./pages/Controls/Controls"));
+const Alerts = lazy(() => import("./pages/Alerts/Alerts"));
+const ReportHistory = lazy(() => import("./pages/ReportHistory/ReportHistory"));
+const Settings = lazy(() => import("./pages/Settings/Settings"));
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/grow-rooms" element={<GrowRooms />} />
-        <Route path="/room/:id" element={<RoomDetails />} />
-        <Route path="/controls" element={<Controls />} />
-        <Route path="/alerts" element={<Alerts />} />
-        <Route path="/reports" element={<ReportHistory />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/settings" element={<Settings />} />
-      </Routes>
-    </BrowserRouter>
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageSkeleton />}>
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<Landing />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
+
+              {/* Protected Routes with Persistent AppLayout Shell */}
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <AppLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route
+                  path="/user-management"
+                  element={
+                    <ProtectedRoute requireAdmin={true}>
+                      <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/admin" element={<Navigate to="/user-management" replace />} />
+                <Route path="/grow-rooms" element={<GrowRooms />} />
+                <Route path="/room/:id" element={<RoomDetails />} />
+                <Route path="/grow-rooms/:id" element={<RoomDetails />} />
+                <Route path="/controls" element={<Controls />} />
+                <Route path="/alerts" element={<Alerts />} />
+                <Route path="/reports" element={<ReportHistory />} />
+                <Route path="/settings" element={<Settings />} />
+              </Route>
+              
+              {/* Fallback redirect */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 

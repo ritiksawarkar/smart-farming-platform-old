@@ -44,7 +44,6 @@ smart-farming-platform/
 │   │   │   ├── Alerts/
 │   │   │   ├── Controls/
 │   │   │   ├── Dashboard/
-│   │   │   ├── ForgotPassword/
 │   │   │   ├── GrowRooms/
 │   │   │   ├── Landing/
 │   │   │   ├── Login/
@@ -58,7 +57,6 @@ smart-farming-platform/
 │   │   │   ├── Alerts/
 │   │   │   ├── Controls/
 │   │   │   ├── Dashboard/
-│   │   │   ├── ForgotPassword/
 │   │   │   ├── GrowRooms/
 │   │   │   ├── Landing/
 │   │   │   ├── Login/
@@ -105,7 +103,6 @@ Features:
 
 - User Login
 - User Registration
-- Forgot Password
 - Form Validation
 
 ---
@@ -218,7 +215,6 @@ Features:
 | / | Landing Page |
 | /login | Login Page |
 | /signup | Sign Up Page |
-| /forgot-password | Forgot Password Page |
 | /dashboard | Dashboard Page |
 | /grow-rooms | Grow Rooms Page |
 | /room/:id | Room Details Page |
