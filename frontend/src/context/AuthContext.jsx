@@ -20,20 +20,19 @@ import {
   onSnapshot,
   deleteDoc,
   updateDoc,
+  serverTimestamp,
 } from "firebase/firestore";
 import { auth, db, googleProvider } from "../firebase";
 import { getCachedUser, setCachedUser } from "../utils/dashboardCache";
 
 const AuthContext = createContext(null);
 
-// ─── Admin Whitelist ────────────────────────────────────────────────────────
-// Only accounts whose Firebase Auth email is in this list will receive
-// role: "admin". All other accounts are always role: "user".
-const ADMIN_EMAILS = [
-  "rebhedwip6@gmail.com",
-];
+// ─── Admin Single Account Policy ───────────────────────────────────────────
+// Only the designated primary account receives role: "admin".
+// All other accounts registering or signing in are strictly role: "user".
+const PRIMARY_ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || "rebhedwip6@gmail.com").trim().toLowerCase();
 const isAdminEmail = (email) =>
-  email && ADMIN_EMAILS.includes(email.trim().toLowerCase());
+  email ? email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL : false;
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const useAuth = () => {
@@ -116,8 +115,6 @@ export const AuthProvider = ({ children }) => {
 
   // Signup Flow - Creates account without authenticating session or saving token
   const signup = useCallback(async (email, password, fullName, phoneNumber) => {
-    const nowIso = new Date().toISOString();
-
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const firebaseUser = userCredential.user;
 
@@ -132,14 +129,15 @@ export const AuthProvider = ({ children }) => {
 
     const userProfile = {
       uid: firebaseUser.uid,
-      name: fullName,
-      email: email,
+      name: fullName || "",
+      email: email || "",
       phone: phoneNumber || "",
       role: signupRole,
       status: "active",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      lastLogin: null,
+      photoURL: firebaseUser.photoURL || "",
+      emailVerified: firebaseUser.emailVerified || false,
+      createdAt: serverTimestamp(),
+      lastLogin: serverTimestamp(),
     };
 
     try {
@@ -162,8 +160,6 @@ export const AuthProvider = ({ children }) => {
 
   // Login Flow - Supports Session Persistence & Firestore Role Fetching
   const login = useCallback(async (email, password, rememberMe = false) => {
-    const nowIso = new Date().toISOString();
-
     // Set persistence based on rememberMe checkbox
     await setPersistence(
       auth,
@@ -179,7 +175,7 @@ export const AuthProvider = ({ children }) => {
         const userDocRef = doc(db, "users", firebaseUser.uid);
         // Merge lastLogin timestamp
         await withTimeout(
-          setDoc(userDocRef, { lastLogin: nowIso, updatedAt: nowIso }, { merge: true }),
+          setDoc(userDocRef, { lastLogin: serverTimestamp() }, { merge: true }),
           3000
         );
         const userDoc = await withTimeout(getDoc(userDocRef), 3000);
@@ -206,18 +202,18 @@ export const AuthProvider = ({ children }) => {
 
     // If no Firestore doc exists yet, create one on first login
     if (db && !userData) {
-      const nowIso2 = new Date().toISOString();
       withTimeout(
         setDoc(doc(db, "users", firebaseUser.uid), {
           uid: firebaseUser.uid,
-          email: firebaseUser.email,
           name: firebaseUser.displayName || "",
-          phone: "",
+          email: firebaseUser.email || "",
+          phone: firebaseUser.phoneNumber || "",
           role: userRole,
           status: "active",
-          createdAt: nowIso2,
-          updatedAt: nowIso2,
-          lastLogin: nowIso,
+          photoURL: firebaseUser.photoURL || "",
+          emailVerified: firebaseUser.emailVerified || false,
+          createdAt: serverTimestamp(),
+          lastLogin: serverTimestamp(),
         }),
         3000
       ).catch(() => { });
@@ -240,7 +236,6 @@ export const AuthProvider = ({ children }) => {
 
   // Google Login Flow
   const loginWithGoogle = useCallback(async () => {
-    const nowIso = new Date().toISOString();
     const result = await signInWithPopup(auth, googleProvider);
     const firebaseUser = result.user;
 
@@ -265,7 +260,7 @@ export const AuthProvider = ({ children }) => {
         if (db) {
           const userDocRef = doc(db, "users", firebaseUser.uid);
           await withTimeout(
-            setDoc(userDocRef, { lastLogin: nowIso, updatedAt: nowIso }, { merge: true }),
+            setDoc(userDocRef, { lastLogin: serverTimestamp() }, { merge: true }),
             3000
           );
         }
@@ -305,9 +300,10 @@ export const AuthProvider = ({ children }) => {
         phone: firebaseUser.phoneNumber || "",
         role: isAdminEmail(firebaseUser.email) ? "admin" : "user",
         status: "active",
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        lastLogin: nowIso,
+        photoURL: firebaseUser.photoURL || "",
+        emailVerified: firebaseUser.emailVerified || false,
+        createdAt: serverTimestamp(),
+        lastLogin: serverTimestamp(),
       };
 
       try {
@@ -329,7 +325,7 @@ export const AuthProvider = ({ children }) => {
       };
 
       setUser(userObj);
-      return { user: firebaseUser, role: "user" };
+      return { user: firebaseUser, role: userProfile.role };
     }
   }, [setUser]);
 

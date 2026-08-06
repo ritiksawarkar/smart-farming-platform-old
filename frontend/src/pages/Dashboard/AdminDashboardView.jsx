@@ -100,24 +100,36 @@ const AdminDashboardView = () => {
       .substring(0, 2);
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
+  const parseTimestamp = (val) => {
+    if (!val) return 0;
+    if (typeof val?.toDate === 'function') return val.toDate().getTime();
+    if (val?.seconds) return val.seconds * 1000;
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  };
+
+  const formatDate = (val) => {
+    if (!val) return 'N/A';
     try {
-      const date = new Date(dateString);
+      const ms = parseTimestamp(val);
+      if (!ms) return 'N/A';
+      const date = new Date(ms);
       return date.toLocaleDateString('en-GB', {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
       });
     } catch {
-      return dateString;
+      return 'N/A';
     }
   };
 
-  const formatTime = (dateString) => {
-    if (!dateString) return '';
+  const formatTime = (val) => {
+    if (!val) return '';
     try {
-      const date = new Date(dateString);
+      const ms = parseTimestamp(val);
+      if (!ms) return '';
+      const date = new Date(ms);
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } catch {
       return '';
@@ -149,11 +161,16 @@ const AdminDashboardView = () => {
       return;
     }
 
-    const newRole = targetUser.role === 'admin' ? 'user' : 'admin';
+    if (targetUser.role !== 'admin') {
+      showToast("Single Admin Policy: Only the primary system account holds full Admin privileges.", "error");
+      return;
+    }
+
+    const newRole = 'user';
     setActionLoading(true);
     try {
       await updateUserRole(targetUser.uid, newRole);
-      showToast(`User ${targetUser.name || targetUser.email} role updated to ${newRole === 'admin' ? 'System Admin' : 'Crop Operator'}.`);
+      showToast(`User ${targetUser.name || targetUser.email} role updated to Crop Operator.`);
       if (drawerUser && drawerUser.uid === targetUser.uid) {
         setDrawerUser((prev) => prev ? { ...prev, role: newRole } : null);
       }
@@ -261,13 +278,13 @@ const AdminDashboardView = () => {
       })
       .sort((a, b) => {
         if (sortBy === 'newest') {
-          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+          return parseTimestamp(b.createdAt) - parseTimestamp(a.createdAt);
         } else if (sortBy === 'oldest') {
-          return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+          return parseTimestamp(a.createdAt) - parseTimestamp(b.createdAt);
         } else if (sortBy === 'name') {
           return (a.name || '').localeCompare(b.name || '');
         } else if (sortBy === 'lastLogin') {
-          return new Date(b.lastLogin || 0) - new Date(a.lastLogin || 0);
+          return parseTimestamp(b.lastLogin) - parseTimestamp(a.lastLogin);
         }
         return 0;
       });
@@ -299,7 +316,7 @@ const AdminDashboardView = () => {
 
   // Checkbox Selection Logic
   const isAllSelected = paginatedUsers.length > 0 && paginatedUsers.every((u) => selectedUids.has(u.uid));
-  
+
   const handleSelectAll = () => {
     if (isAllSelected) {
       const next = new Set(selectedUids);
@@ -380,11 +397,10 @@ const AdminDashboardView = () => {
       {/* Toast Notification */}
       {notification && (
         <div
-          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-semibold animate-in fade-in slide-in-from-top-3 duration-200 ${
-            notification.type === 'error'
+          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-semibold animate-in fade-in slide-in-from-top-3 duration-200 ${notification.type === 'error'
               ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
               : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-          }`}
+            }`}
         >
           {notification.type === 'error' ? (
             <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
@@ -417,8 +433,8 @@ const AdminDashboardView = () => {
         </div>
       </div>
 
-      {/* Top Statistics Matrix (6 Uniform High-Density Cards) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      {/* Top Statistics Matrix (4 Uniform High-Density Cards) */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#131c2e] border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between h-full transition-all hover:border-slate-700/80 shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Total Users</span>
@@ -460,19 +476,6 @@ const AdminDashboardView = () => {
 
         <div className="bg-[#131c2e] border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between h-full transition-all hover:border-slate-700/80 shadow-md">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">New (7 Days)</span>
-            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
-              <Calendar className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl font-extrabold text-white font-mono leading-none">{newUsersCount}</p>
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">Recent Onboarding</p>
-          </div>
-        </div>
-
-        <div className="bg-[#131c2e] border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between h-full transition-all hover:border-slate-700/80 shadow-md">
-          <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Disabled</span>
             <div className="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
               <UserX className="w-4 h-4" />
@@ -481,19 +484,6 @@ const AdminDashboardView = () => {
           <div className="mt-3">
             <p className="text-2xl font-extrabold text-white font-mono leading-none">{disabledCount}</p>
             <p className="text-[10px] text-gray-400 mt-1 font-medium">Restricted Access</p>
-          </div>
-        </div>
-
-        <div className="bg-[#131c2e] border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between h-full transition-all hover:border-slate-700/80 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Active (24h)</span>
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              <Activity className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <p className="text-2xl font-extrabold text-white font-mono leading-none">{onlineCount}</p>
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">Live Operators</p>
           </div>
         </div>
       </div>
@@ -512,10 +502,10 @@ const AdminDashboardView = () => {
 
       {/* Main Enterprise Data Console Card */}
       <div className="bg-[#131c2e] border border-slate-800/80 rounded-2xl shadow-xl overflow-hidden flex flex-col">
-        
+
         {/* Single Aligned Toolbar (Search, Filters, Sort, Actions) */}
         <div className="p-5 border-b border-slate-800/80 flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between bg-[#0d1424]/60">
-          
+
           {/* Left: Search Bar */}
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -541,7 +531,7 @@ const AdminDashboardView = () => {
 
           {/* Right: Controls & Filters Strip */}
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            
+
             {/* Role Filter */}
             <div className="flex items-center gap-1.5 bg-[#0a0f1a] px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
               <Filter className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -690,11 +680,10 @@ const AdminDashboardView = () => {
                     <tr
                       key={userItem.uid}
                       onClick={() => setDrawerUser(userItem)}
-                      className={`group cursor-pointer transition-colors ${
-                        isSelected
+                      className={`group cursor-pointer transition-colors ${isSelected
                           ? 'bg-[#00ff88]/5 hover:bg-[#00ff88]/10'
                           : 'hover:bg-[#0d1424]/80'
-                      }`}
+                        }`}
                     >
                       {/* Checkbox */}
                       <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
@@ -745,17 +734,16 @@ const AdminDashboardView = () => {
 
                       {/* Phone */}
                       <td className="py-3.5 px-4 font-mono text-gray-400 whitespace-nowrap">
-                        {userItem.phone || '+1 (555) 019-2834'}
+                        {userItem.phone || 'N/A'}
                       </td>
 
                       {/* Role Badge */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border ${
-                            isAdminRole
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border ${isAdminRole
                               ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
                               : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                          }`}
+                            }`}
                         >
                           {isAdminRole ? <ShieldCheck className="w-3 h-3" /> : <Sprout className="w-3 h-3" />}
                           {isAdminRole ? 'System Admin' : 'Crop Operator'}
@@ -765,11 +753,10 @@ const AdminDashboardView = () => {
                       {/* Status Badge */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                            isUserDisabled
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${isUserDisabled
                               ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                               : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                          }`}
+                            }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${isUserDisabled ? 'bg-rose-500' : 'bg-[#00ff88] animate-pulse'}`}></span>
                           {isUserDisabled ? 'Disabled' : 'Active'}
@@ -834,11 +821,10 @@ const AdminDashboardView = () => {
                           <button
                             onClick={() => handleRoleChange(userItem)}
                             disabled={actionLoading || isCurrentUser}
-                            className={`p-1.5 rounded-lg transition-colors ${
-                              isCurrentUser
+                            className={`p-1.5 rounded-lg transition-colors ${isCurrentUser
                                 ? 'text-gray-600 cursor-not-allowed'
                                 : 'text-gray-400 hover:text-[#00ff88] hover:bg-slate-800'
-                            }`}
+                              }`}
                             title="Toggle Admin / Operator Role"
                           >
                             <Shield className="w-4 h-4" />
@@ -848,13 +834,12 @@ const AdminDashboardView = () => {
                           <button
                             onClick={() => handleToggleStatus(userItem)}
                             disabled={actionLoading || isCurrentUser}
-                            className={`p-1.5 rounded-lg transition-colors ${
-                              isCurrentUser
+                            className={`p-1.5 rounded-lg transition-colors ${isCurrentUser
                                 ? 'text-gray-600 cursor-not-allowed'
                                 : isUserDisabled
-                                ? 'text-emerald-400 hover:bg-emerald-500/10'
-                                : 'text-amber-400 hover:bg-amber-500/10'
-                            }`}
+                                  ? 'text-emerald-400 hover:bg-emerald-500/10'
+                                  : 'text-amber-400 hover:bg-amber-500/10'
+                              }`}
                             title={isUserDisabled ? 'Enable Account' : 'Disable Account'}
                           >
                             {isUserDisabled ? <UserCheck className="w-4 h-4" /> : <UserX className="w-4 h-4" />}
@@ -864,11 +849,10 @@ const AdminDashboardView = () => {
                           <button
                             onClick={() => setDeletingUser(userItem)}
                             disabled={actionLoading || isCurrentUser}
-                            className={`p-1.5 rounded-lg transition-colors ${
-                              isCurrentUser
+                            className={`p-1.5 rounded-lg transition-colors ${isCurrentUser
                                 ? 'text-gray-600 cursor-not-allowed'
                                 : 'text-gray-400 hover:text-rose-400 hover:bg-rose-500/10'
-                            }`}
+                              }`}
                             title="Delete User Account"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -912,7 +896,7 @@ const AdminDashboardView = () => {
 
         {/* Pagination Footer */}
         <div className="p-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#0d1424]/60 text-xs">
-          
+
           {/* Left: Page Size Selector */}
           <div className="flex items-center gap-3 text-gray-400">
             <span>Rows per page:</span>
@@ -972,7 +956,7 @@ const AdminDashboardView = () => {
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
             <div className="w-screen max-w-md md:max-w-lg bg-[#0d1424] border-l border-slate-800/90 shadow-2xl flex flex-col justify-between">
-              
+
               {/* Drawer Header */}
               <div className="p-6 border-b border-slate-800/80 flex items-center justify-between bg-[#0a0f1a]">
                 <div className="flex items-center gap-3 min-w-0">
@@ -1003,11 +987,10 @@ const AdminDashboardView = () => {
                   <button
                     key={tab.id}
                     onClick={() => setDrawerTab(tab.id)}
-                    className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                      drawerTab === tab.id
+                    className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${drawerTab === tab.id
                         ? 'border-[#00ff88] text-[#00ff88]'
                         : 'border-transparent text-gray-400 hover:text-white'
-                    }`}
+                      }`}
                   >
                     {tab.label}
                   </button>
